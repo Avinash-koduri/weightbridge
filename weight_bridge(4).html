@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weight Bridge Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0f0a;--surface:#111811;--card:#161e16;--border:#2a3d2a;
+    --green:#4caf50;--green-bright:#76ff7a;--green-dim:#2d5e30;
+    --amber:#ffb300;--amber-dim:#7a5500;--red:#ef5350;--blue:#42a5f5;
+    --text:#e8f5e9;--text-dim:#7a9a7a;
+    --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--display:'Bebas Neue',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;
+    background-image:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(76,175,80,.03) 40px,rgba(76,175,80,.03) 41px),
+    repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(76,175,80,.03) 40px,rgba(76,175,80,.03) 41px)}
+
+  /* NAV TABS */
+  header{border-bottom:2px solid var(--green-dim);padding:16px 30px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,#0d160d 0%,transparent 100%);flex-wrap:wrap;gap:12px}
+  .logo{font-family:var(--display);font-size:2rem;letter-spacing:3px;color:var(--green-bright);text-shadow:0 0 30px rgba(118,255,122,.4)}
+  .logo span{color:var(--amber)}
+  .nav-tabs{display:flex;gap:4px}
+  .nav-tab{font-family:var(--mono);font-size:.75rem;letter-spacing:2px;padding:8px 18px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-dim);transition:all .2s}
+  .nav-tab:hover{border-color:var(--green);color:var(--green)}
+  .nav-tab.active{background:var(--green-dim);border-color:var(--green);color:var(--green-bright)}
+
+  /* PAGES */
+  .page{display:none}.page.active{display:block}
+  .container{max-width:1100px;margin:0 auto;padding:30px 20px}
+
+  /* HERO */
+  .hero{text-align:center;margin-bottom:40px}
+  .hero h1{font-family:var(--display);font-size:3.2rem;letter-spacing:5px;line-height:1}
+  .hero h1 span{color:var(--green-bright)}
+  .hero p{margin-top:10px;color:var(--text-dim);font-family:var(--mono);font-size:.8rem;letter-spacing:1px}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);margin-right:6px;animation:pulse 2s infinite}
+
+  /* UPLOAD */
+  .upload-zone{border:2px dashed var(--green-dim);border-radius:4px;padding:40px;text-align:center;cursor:pointer;transition:all .3s;background:var(--surface);position:relative;overflow:hidden;margin-bottom:20px}
+  .upload-zone:hover,.upload-zone.drag-over{border-color:var(--green);background:#131f13}
+  .upload-zone.scanning{border-color:var(--blue);animation:borderPulse 1s infinite}
+  .upload-zone h2{font-family:var(--display);font-size:1.6rem;letter-spacing:3px;color:var(--green);margin-bottom:8px}
+  .upload-zone p{color:var(--text-dim);font-family:var(--mono);font-size:.75rem}
+  .upload-zone input[type=file]{display:none}
+  .upload-btn{margin-top:16px;background:var(--green-dim);color:var(--green-bright);border:1px solid var(--green);padding:9px 26px;font-family:var(--mono);font-size:.8rem;letter-spacing:2px;cursor:pointer;transition:all .2s}
+  .upload-btn:hover{background:var(--green);color:#000}
+  .ai-badge{background:linear-gradient(135deg,#1a2a4a,#0d1a2a);border:1px solid var(--blue);color:var(--blue);font-family:var(--mono);font-size:.62rem;letter-spacing:2px;padding:3px 10px;display:inline-block;margin-bottom:8px}
+
+  /* SCAN OVERLAY */
+  .scan-overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,.88);z-index:10;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .scan-overlay.active{display:flex}
+  .scan-beam{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--blue),var(--green),var(--blue),transparent);top:0;animation:scanBeam 1.5s ease-in-out infinite;box-shadow:0 0 15px var(--blue)}
+  .scan-text{font-family:var(--display);font-size:1.4rem;letter-spacing:4px;color:var(--blue);z-index:1}
+  .scan-dots{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);z-index:1;text-align:center;padding:0 20px}
+
+  /* EXTRACTED PANEL */
+  .extracted-panel{display:none;background:#0a180a;border:1px solid var(--green);border-radius:4px;padding:22px;margin-bottom:20px;animation:fadeIn .4s ease;position:relative}
+  .extracted-panel.visible{display:block}
+  .extracted-panel::before{content:'✦ AI EXTRACTED VALUES';position:absolute;top:-1px;left:20px;background:var(--green-dim);color:var(--green-bright);font-family:var(--mono);font-size:.62rem;letter-spacing:3px;padding:2px 10px}
+  .extracted-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+  @media(max-width:600px){.extracted-grid{grid-template-columns:1fr}}
+  .ext-val{background:var(--card);border:1px solid var(--border);padding:12px 16px;animation:slideIn .3s ease both}
+  .ext-val:nth-child(1){border-left:3px solid var(--green)}
+  .ext-val:nth-child(2){border-left:3px solid var(--amber);animation-delay:.1s}
+  .ext-val:nth-child(3){border-left:3px solid var(--blue);animation-delay:.2s}
+  .ext-label{font-family:var(--mono);font-size:.62rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:5px}
+  .ext-number{font-family:var(--mono);font-size:1.4rem;font-weight:600}
+  .ext-val:nth-child(1) .ext-number{color:var(--green-bright)}
+  .ext-val:nth-child(2) .ext-number{color:var(--amber)}
+  .ext-val:nth-child(3) .ext-number{color:var(--blue)}
+  .ext-unit{font-family:var(--mono);font-size:.62rem;color:var(--text-dim);margin-top:2px}
+  .ext-note{margin-top:12px;font-family:var(--mono);font-size:.73rem;color:var(--text-dim);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .confirm-btn{background:var(--green-dim);border:1px solid var(--green);color:var(--green-bright);font-family:var(--mono);font-size:.7rem;letter-spacing:1px;padding:5px 14px;cursor:pointer;transition:all .2s}
+  .confirm-btn:hover{background:var(--green);color:#000}
+
+  /* ERROR */
+  .error-box{display:none;background:#1a0808;border:1px solid var(--red);padding:12px 16px;margin-bottom:16px;font-family:var(--mono);font-size:.78rem;color:var(--red);animation:fadeIn .3s ease;border-radius:4px}
+  .error-box.visible{display:block}
+  .error-box.warning{background:#1a1000;border-color:var(--amber);color:var(--amber)}
+
+  /* PREVIEW */
+  .sheet-preview{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:16px;margin-bottom:24px;display:none;animation:fadeIn .4s ease}
+  .sheet-preview.visible{display:block}
+  .preview-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .preview-title{font-family:var(--mono);font-size:.75rem;color:var(--green);letter-spacing:2px}
+  .file-name{font-family:var(--mono);font-size:.72rem;color:var(--text-dim);background:var(--surface);padding:4px 10px;border:1px solid var(--border)}
+
+  /* FIELDS */
+  .section-title{font-family:var(--display);font-size:1.4rem;letter-spacing:3px;color:var(--text-dim);margin-bottom:18px;display:flex;align-items:center;gap:12px}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}}
+  .farmer-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:24px}
+  @media(max-width:700px){.farmer-grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--border);padding:14px 18px;transition:border-color .2s;position:relative}
+  .field:focus-within{border-color:var(--green)}
+  .field.auto-filled{border-color:var(--green)!important;background:#0f1e0f}
+  .field.auto-filled::after{content:'✦ AI';position:absolute;top:8px;right:10px;font-family:var(--mono);font-size:.58rem;color:var(--green);letter-spacing:1px}
+  .field label{display:block;font-family:var(--mono);font-size:.67rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase}
+  .field input{width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:1.1rem;font-weight:600}
+  .field input::placeholder{color:#2a3a2a}
+  .field .unit{font-family:var(--mono);font-size:.65rem;color:var(--green-dim);margin-top:4px}
+
+  /* CALC BUTTON */
+  .calc-btn{width:100%;background:var(--green);color:#000;border:none;padding:16px;font-family:var(--display);font-size:1.6rem;letter-spacing:5px;cursor:pointer;transition:all .2s;margin-bottom:24px;position:relative;overflow:hidden}
+  .calc-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);transform:translateX(-100%);transition:transform .4s}
+  .calc-btn:hover{background:var(--green-bright)}
+  .calc-btn:hover::after{transform:translateX(100%)}
+
+  /* RESULTS */
+  .results{display:none;animation:fadeIn .5s ease}
+  .results.visible{display:block}
+  .result-card{background:var(--card);border:1px solid var(--border);padding:20px 24px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .result-card.highlight{border-color:var(--green);background:#111e11;box-shadow:0 0 30px rgba(76,175,80,.1)}
+  .result-label{font-family:var(--mono);font-size:.72rem;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+  .result-formula{font-family:var(--mono);font-size:.67rem;color:var(--green-dim)}
+  .result-value{font-family:var(--mono);font-size:1.8rem;font-weight:600;color:var(--green-bright);text-align:right;white-space:nowrap}
+  .result-value.amber{color:var(--amber)}
+  .result-value.big{font-family:var(--display);font-size:2.8rem;letter-spacing:2px;text-shadow:0 0 20px rgba(255,179,0,.4)}
+
+  /* SAVE SUCCESS TOAST */
+  .toast{position:fixed;bottom:30px;right:30px;background:#0d2a0d;border:1px solid var(--green);color:var(--green-bright);font-family:var(--mono);font-size:.8rem;padding:14px 22px;letter-spacing:1px;z-index:9999;animation:slideUp .3s ease;display:none}
+  .toast.show{display:block}
+  @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+  /* RECEIPT */
+  .receipt{background:#050a05;border:1px solid var(--green-dim);padding:28px;margin-top:24px;display:none;animation:fadeIn .5s ease;position:relative}
+  .receipt.visible{display:block}
+  .receipt::before{content:'RECEIPT';position:absolute;top:-1px;left:30px;background:var(--green-dim);color:var(--green-bright);font-family:var(--mono);font-size:.62rem;letter-spacing:3px;padding:2px 10px}
+  .receipt-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.82rem;padding:7px 0;border-bottom:1px dashed #1a2a1a}
+  .receipt-row .key{color:var(--text-dim)}
+  .receipt-row .val{color:var(--text);font-weight:600}
+  .receipt-total{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:2px solid var(--green-dim);font-family:var(--display);font-size:1.7rem;letter-spacing:3px;color:var(--amber)}
+
+  .action-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .action-btn{flex:1;min-width:120px;padding:11px;font-family:var(--mono);font-size:.75rem;letter-spacing:2px;cursor:pointer;border:1px solid;transition:all .2s}
+  .btn-save{background:#0a2a0a;color:var(--green-bright);border-color:var(--green)}
+  .btn-save:hover{background:var(--green);color:#000}
+  .btn-print{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+  .btn-print:hover{background:var(--amber);color:#000}
+  .btn-reset{background:transparent;color:var(--red);border-color:var(--red)}
+  .btn-reset:hover{background:var(--red);color:#fff}
+  .btn-new{background:var(--green-dim);color:var(--green-bright);border-color:var(--green)}
+  .btn-new:hover{background:var(--green);color:#000}
+  .timestamp{font-family:var(--mono);font-size:.67rem;color:var(--text-dim);text-align:center;margin-top:18px}
+
+  /* RECORDS PAGE */
+  .records-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+  .records-title{font-family:var(--display);font-size:2rem;letter-spacing:4px;color:var(--text)}
+  .records-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .rec-btn{font-family:var(--mono);font-size:.72rem;letter-spacing:2px;padding:8px 16px;cursor:pointer;border:1px solid;transition:all .2s}
+  .rec-btn-export{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+  .rec-btn-export:hover{background:var(--amber);color:#000}
+  .rec-btn-clear{background:transparent;color:var(--red);border-color:var(--red)}
+  .rec-btn-clear:hover{background:var(--red);color:#fff}
+
+  /* STATS ROW */
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+  @media(max-width:700px){.stats-row{grid-template-columns:1fr 1fr}}
+  .stat-card{background:var(--card);border:1px solid var(--border);padding:16px 18px}
+  .stat-label{font-family:var(--mono);font-size:.62rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:6px}
+  .stat-value{font-family:var(--display);font-size:1.6rem;letter-spacing:2px;color:var(--green-bright)}
+  .stat-value.amber{color:var(--amber)}
+  .stat-value.blue{color:var(--blue)}
+
+  /* SEARCH */
+  .search-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+  .search-box{flex:1;min-width:200px;background:var(--card);border:1px solid var(--border);padding:10px 14px;font-family:var(--mono);font-size:.82rem;color:var(--text);outline:none}
+  .search-box:focus{border-color:var(--green)}
+  .search-box::placeholder{color:var(--text-dim)}
+  .filter-select{background:var(--card);border:1px solid var(--border);padding:10px 14px;font-family:var(--mono);font-size:.78rem;color:var(--text);outline:none;cursor:pointer}
+  .filter-select:focus{border-color:var(--green)}
+
+  /* TABLE */
+  .records-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.78rem}
+  .records-table thead th{text-align:left;color:var(--green);border-bottom:2px solid var(--green-dim);padding:10px 12px;letter-spacing:1px;font-size:.67rem;white-space:nowrap}
+  .records-table tbody tr{border-bottom:1px solid #1a261a;transition:background .15s}
+  .records-table tbody tr:hover{background:#111e11}
+  .records-table td{padding:10px 12px;color:var(--text-dim);vertical-align:middle}
+  .records-table td.name{color:var(--text);font-weight:600}
+  .records-table td.amount{color:var(--amber);font-weight:600;font-size:.9rem}
+  .records-table tfoot td{padding:12px;color:var(--green);font-weight:600;border-top:2px solid var(--green-dim)}
+  .records-table tfoot .grand{color:var(--amber);font-size:1rem}
+
+  .del-btn{background:transparent;border:1px solid #3a1a1a;color:#7a3a3a;font-family:var(--mono);font-size:.65rem;padding:3px 8px;cursor:pointer;transition:all .2s}
+  .del-btn:hover{background:var(--red);border-color:var(--red);color:#fff}
+
+  .empty-state{text-align:center;padding:60px 20px;color:var(--text-dim);font-family:var(--mono)}
+  .empty-state .icon{font-size:3rem;display:block;margin-bottom:14px}
+  .empty-state p{font-size:.82rem;letter-spacing:1px}
+
+  .loading-state{text-align:center;padding:40px;color:var(--text-dim);font-family:var(--mono);font-size:.8rem;animation:pulse 1.5s infinite}
+
+  /* BADGE */
+  .date-badge{font-family:var(--mono);font-size:.62rem;background:var(--surface);border:1px solid var(--border);padding:2px 6px;color:var(--text-dim);white-space:nowrap}
+  .crop-badge{font-family:var(--mono);font-size:.62rem;background:#0a1f0a;border:1px solid var(--green-dim);padding:2px 8px;color:var(--green);white-space:nowrap}
+
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes scanBeam{0%{top:0}100%{top:100%}}
+  @keyframes borderPulse{0%,100%{border-color:var(--blue)}50%{border-color:var(--green)}}
+
+  @media print{
+    body{background:white;color:black}
+    .upload-zone,.grid,.farmer-grid,.calc-btn,.action-row,header,.extracted-panel,.section-title,.nav-tabs{display:none!important}
+    .receipt{border:2px solid #000;color:#000;display:block!important}
+    .receipt-row .key,.receipt-row .val{color:#000}
+    .results{display:block!important}
+  }
+
+  /* LOGIN SCREEN */
+  #loginScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;
+    background-image:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(76,175,80,.03) 40px,rgba(76,175,80,.03) 41px),
+    repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(76,175,80,.03) 40px,rgba(76,175,80,.03) 41px)}
+  #loginScreen.hidden{display:none}
+  .login-box{width:100%;max-width:420px;padding:20px}
+  .login-logo{font-family:var(--display);font-size:2.8rem;letter-spacing:4px;color:var(--green-bright);text-shadow:0 0 30px rgba(118,255,122,.4);text-align:center;margin-bottom:4px}
+  .login-logo span{color:var(--amber)}
+  .login-sub{font-family:var(--mono);font-size:.7rem;color:var(--text-dim);letter-spacing:2px;text-align:center;margin-bottom:32px}
+  .login-card{background:var(--card);border:1px solid var(--border);padding:32px}
+  .login-title{font-family:var(--display);font-size:1.6rem;letter-spacing:4px;color:var(--text);margin-bottom:24px;text-align:center}
+  .login-field{margin-bottom:16px}
+  .login-field label{display:block;font-family:var(--mono);font-size:.65rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:7px}
+  .login-field input{width:100%;background:var(--surface);border:1px solid var(--border);padding:12px 14px;font-family:var(--mono);font-size:.95rem;color:var(--text);outline:none;transition:border-color .2s}
+  .login-field input:focus{border-color:var(--green)}
+  .login-btn{width:100%;background:var(--green);color:#000;border:none;padding:14px;font-family:var(--display);font-size:1.4rem;letter-spacing:4px;cursor:pointer;margin-top:8px;transition:all .2s}
+  .login-btn:hover{background:var(--green-bright)}
+  .login-error{font-family:var(--mono);font-size:.72rem;color:var(--red);margin-top:12px;text-align:center;display:none;animation:fadeIn .3s ease}
+  .login-error.show{display:block}
+  .user-pill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);padding:6px 14px;font-family:var(--mono);font-size:.7rem}
+  .user-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);animation:pulse 2s infinite;flex-shrink:0}
+  .logout-btn{font-family:var(--mono);font-size:.65rem;letter-spacing:1px;padding:4px 10px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-dim);transition:all .2s;margin-left:4px}
+  .logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+  /* ADMIN PAGE */
+  .admin-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.78rem;margin-top:12px}
+  .admin-table th{text-align:left;color:var(--green);border-bottom:1px solid var(--border);padding:8px 12px;font-size:.65rem;letter-spacing:1px}
+  .admin-table td{padding:9px 12px;color:var(--text-dim);border-bottom:1px solid #1a261a}
+  .admin-table tr:hover td{color:var(--text)}
+  .role-badge{font-family:var(--mono);font-size:.6rem;padding:2px 8px;border:1px solid}
+  .role-admin{color:var(--amber);border-color:var(--amber);background:#1a1000}
+  .role-user{color:var(--green);border-color:var(--green-dim);background:#0a1a0a}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">WEIGHT<span>BRIDGE</span></div>
+    <div class="login-sub">AGRI PAYMENT SYSTEM · SECURE ACCESS</div>
+    <div class="login-card">
+      <div class="login-title">SIGN IN</div>
+      <div class="login-field">
+        <label>USERNAME</label>
+        <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="login-field">
+        <label>PASSWORD</label>
+        <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="login-btn" onclick="doLogin()">ENTER ▶</button>
+      <div class="login-error" id="loginError">⚠ Invalid username or password</div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">WEIGHT<span>BRIDGE</span></div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="user-pill">
+      <span class="user-dot"></span>
+      <span id="headerUserName">—</span>
+      <span style="color:var(--text-dim);font-size:.62rem" id="headerUserRole"></span>
+      <button class="logout-btn" onclick="logout()">LOGOUT</button>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('calc')">⚡ CALCULATOR</button>
+      <button class="nav-tab" onclick="showPage('records')">🗂 ALL RECORDS</button>
+      <button class="nav-tab" id="adminTab" style="display:none" onclick="showPage('admin')">👑 ADMIN</button>
+      <button class="nav-tab" onclick="showPage('settings')">⚙ SETTINGS</button>
+    </div>
+  </div>
+</header>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== CALCULATOR PAGE ===== -->
+<div class="page active" id="page-calc">
+<div class="container">
+  <div class="hero">
+    <h1>WEIGHT BRIDGE <span>CALCULATOR</span></h1>
+    <p><span class="status-dot"></span> UPLOAD SHEET — AI READS GROSS, TARE & NETT AUTOMATICALLY</p>
+  </div>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <div class="scan-overlay" id="scanOverlay">
+      <div class="scan-beam"></div>
+      <div class="scan-text">AI SCANNING...</div>
+      <div class="scan-dots" id="scanDots">Reading weight values from document</div>
+    </div>
+    <span style="font-size:2.5rem;display:block;margin-bottom:10px">📄</span>
+    <div class="ai-badge" id="aiBadge">✦ NVIDIA NIM + CLAUDE AI — AUTO EXTRACT</div>
+    <h2>UPLOAD WEIGHT BRIDGE SHEET</h2>
+    <p>Take a photo or scan of your weight bridge slip</p>
+    <p style="margin-top:5px">AI will automatically read Gross, Tare & Nett weights</p>
+    <input type="file" id="fileInput" accept="image/*">
+    <br>
+    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">▲ SELECT / CAPTURE IMAGE</button>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- AI Extracted Values -->
+  <div class="extracted-panel" id="extractedPanel">
+    <div class="extracted-grid">
+      <div class="ext-val">
+        <div class="ext-label">🏋 GROSS WEIGHT</div>
+        <div class="ext-number" id="ext-gross">—</div>
+        <div class="ext-unit">KILOGRAMS</div>
+      </div>
+      <div class="ext-val">
+        <div class="ext-label">🚛 TARE WEIGHT</div>
+        <div class="ext-number" id="ext-tare">—</div>
+        <div class="ext-unit">KILOGRAMS</div>
+      </div>
+      <div class="ext-val">
+        <div class="ext-label">⚖ NETT WEIGHT</div>
+        <div class="ext-number" id="ext-nett">—</div>
+        <div class="ext-unit">KILOGRAMS</div>
+      </div>
+    </div>
+    <div class="ext-note">
+      <span>✓ Values auto-filled below. Edit if needed.</span>
+      <button class="confirm-btn" onclick="scrollToFarmer()">CONTINUE ▶ ADD FARMER DETAILS</button>
+    </div>
+  </div>
+
+  <!-- Image Preview -->
+  <div class="sheet-preview" id="sheetPreview">
+    <div class="preview-header">
+      <span class="preview-title">▶ UPLOADED DOCUMENT</span>
+      <span class="file-name" id="fileName">—</span>
+    </div>
+    <img id="previewImg" style="max-width:100%;max-height:260px;object-fit:contain;border:1px solid var(--border);" alt="">
+  </div>
+
+  <!-- Weight Data -->
+  <div class="section-title" id="weightSection">WEIGHT DATA</div>
+  <div class="grid">
+    <div class="field" id="grossField">
+      <label>🏋 Gross Weight</label>
+      <input type="number" id="grossWeight" placeholder="0" min="0" step="0.01" oninput="autoCalcNett()">
+      <div class="unit">KILOGRAMS (KG)</div>
+    </div>
+    <div class="field" id="tareField">
+      <label>🚛 Tare Weight (Vehicle)</label>
+      <input type="number" id="tareWeight" placeholder="0" min="0" step="0.01" oninput="autoCalcNett()">
+      <div class="unit">KILOGRAMS (KG)</div>
+    </div>
+    <div class="field" id="nettField" style="border-color:var(--green)">
+      <label>⚖ Nett Weight</label>
+      <input type="number" id="nettWeight" placeholder="Auto-calculated" min="0" step="0.01" style="color:var(--green-bright)">
+      <div class="unit">KG — GROSS − TARE (EDITABLE)</div>
+    </div>
+    <div class="field">
+      <label>📦 Bag Divisor</label>
+      <input type="number" id="bagDivisor" value="75" min="1" step="0.01">
+      <div class="unit">KG PER BAG (DEFAULT: 75)</div>
+    </div>
+  </div>
+
+  <!-- Farmer Details -->
+  <div class="section-title" id="farmerSection">FARMER DETAILS</div>
+  <div class="farmer-grid">
+    <div class="field">
+      <label>👨‍🌾 Farmer Name</label>
+      <input type="text" id="farmerName" placeholder="Enter name" style="font-family:var(--sans)">
+    </div>
+    <div class="field">
+      <label>🪪 Farmer ID / Village</label>
+      <input type="text" id="farmerId" placeholder="ID or village" style="font-family:var(--sans)">
+    </div>
+    <div class="field">
+      <label>🌾 Crop Type</label>
+      <input type="text" id="cropType" placeholder="e.g. Rice, Wheat" style="font-family:var(--sans)">
+    </div>
+    <div class="field">
+      <label>💰 Rate Per Bag (₹)</label>
+      <input type="number" id="ratePerBag" placeholder="0.00" min="0" step="0.01">
+      <div class="unit">RUPEES PER BAG</div>
+    </div>
+    <div class="field" id="vehicleField">
+      <label>🚛 Vehicle Number</label>
+      <input type="text" id="vehicleNo" placeholder="e.g. TN 01 AB 1234" style="font-family:var(--sans)">
+    </div>
+    <div class="field" id="dateField">
+      <label>📅 Date</label>
+      <input type="date" id="entryDate" style="font-family:var(--mono);color:var(--text)">
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">⚡ CALCULATE & SAVE PAYMENT</button>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="section-title">CALCULATION RESULTS</div>
+    <div class="result-card">
+      <div><div class="result-label">Nett Weight</div><div class="result-formula">From sheet</div></div>
+      <div class="result-value" id="r-nett">—</div>
+    </div>
+    <div class="result-card">
+      <div><div class="result-label">Number of Bags</div><div class="result-formula" id="r-bags-formula">Nett ÷ 75</div></div>
+      <div class="result-value" id="r-bags">—</div>
+    </div>
+    <div class="result-card highlight">
+      <div><div class="result-label">Total Payment to Farmer</div><div class="result-formula" id="r-pay-formula">Bags × Rate</div></div>
+      <div class="result-value amber big" id="r-total">—</div>
+    </div>
+
+    <div class="receipt visible" id="receipt">
+      <div class="receipt-row"><span class="key">DATE</span><span class="val" id="rec-date">—</span></div>
+      <div class="receipt-row"><span class="key">FARMER NAME</span><span class="val" id="rec-name">—</span></div>
+      <div class="receipt-row"><span class="key">FARMER ID / VILLAGE</span><span class="val" id="rec-id">—</span></div>
+      <div class="receipt-row"><span class="key">CROP</span><span class="val" id="rec-crop">—</span></div>
+      <div class="receipt-row"><span class="key">VEHICLE NO.</span><span class="val" id="rec-vehicle">—</span></div>
+      <div class="receipt-row"><span class="key">GROSS WEIGHT</span><span class="val" id="rec-gross">—</span></div>
+      <div class="receipt-row"><span class="key">TARE WEIGHT</span><span class="val" id="rec-tare">—</span></div>
+      <div class="receipt-row"><span class="key">NETT WEIGHT</span><span class="val" id="rec-nett">—</span></div>
+      <div class="receipt-row"><span class="key">BAGS (÷ <span id="rec-div">75</span> KG)</span><span class="val" id="rec-bags">—</span></div>
+      <div class="receipt-row"><span class="key">RATE PER BAG</span><span class="val" id="rec-rate">—</span></div>
+      <div class="receipt-total"><span>TOTAL PAYMENT</span><span id="rec-total">—</span></div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn btn-save" onclick="saveRecord()">💾 SAVE RECORD</button>
+      <button class="action-btn btn-print" onclick="window.print()">🖨 PRINT</button>
+      <button class="action-btn btn-new" onclick="newEntry()">✚ NEW ENTRY</button>
+      <button class="action-btn btn-reset" onclick="resetAll()">↺ RESET</button>
+    </div>
+    <div class="timestamp" id="timestamp"></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== RECORDS PAGE ===== -->
+<div class="page" id="page-records">
+<div class="container">
+  <div class="records-header">
+    <div class="records-title">ALL PAYMENT RECORDS</div>
+    <div class="records-actions">
+      <button class="rec-btn rec-btn-export" onclick="exportCSV()">⬇ EXPORT CSV</button>
+      <button class="rec-btn rec-btn-clear" onclick="clearAllRecords()">🗑 CLEAR ALL</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label">TOTAL RECORDS</div>
+      <div class="stat-value" id="stat-count">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL NETT WEIGHT</div>
+      <div class="stat-value blue" id="stat-weight">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL BAGS</div>
+      <div class="stat-value" id="stat-bags">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL PAID (₹)</div>
+      <div class="stat-value amber" id="stat-total">—</div>
+    </div>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="search-row">
+    <input class="search-box" type="text" id="searchInput" placeholder="🔍  Search by farmer name, crop, vehicle..." oninput="renderRecords()">
+    <select class="filter-select" id="filterDate" onchange="renderRecords()">
+      <option value="">All Dates</option>
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+    </select>
+  </div>
+
+  <!-- Table -->
+  <div id="recordsContainer">
+    <div class="loading-state">Loading records...</div>
+  </div>
+</div>
+</div>
+
+<!-- ===== SETTINGS PAGE ===== -->
+<div class="page" id="page-settings">
+<div class="container">
+  <div style="max-width:600px;margin:0 auto">
+    <div style="font-family:var(--display);font-size:2rem;letter-spacing:4px;margin-bottom:8px">AI ENGINE SETTINGS</div>
+    <div style="font-family:var(--mono);font-size:.75rem;color:var(--text-dim);margin-bottom:32px">Configure which AI reads your weight bridge sheet</div>
+
+    <!-- Engine Status -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px">
+      <div style="background:var(--card);border:1px solid var(--border);padding:18px 20px;position:relative">
+        <div style="font-family:var(--mono);font-size:.62rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:8px">PRIMARY ENGINE</div>
+        <div style="font-family:var(--display);font-size:1.3rem;letter-spacing:2px;color:var(--green-bright)" id="primaryEngineLabel">NVIDIA NIM</div>
+        <div style="font-family:var(--mono);font-size:.68rem;color:var(--text-dim);margin-top:4px">Free VLM via build.nvidia.com</div>
+        <div style="position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)" id="nvidiaStatusDot"></div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);padding:18px 20px;position:relative">
+        <div style="font-family:var(--mono);font-size:.62rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:8px">FALLBACK ENGINE</div>
+        <div style="font-family:var(--display);font-size:1.3rem;letter-spacing:2px;color:var(--blue)">CLAUDE AI</div>
+        <div style="font-family:var(--mono);font-size:.68rem;color:var(--text-dim);margin-top:4px">Used when NVIDIA unavailable</div>
+        <div style="position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 6px var(--blue)"></div>
+      </div>
+    </div>
+
+    <!-- NVIDIA API Key -->
+    <div style="background:var(--card);border:1px solid var(--border);padding:24px;margin-bottom:20px">
+      <div style="font-family:var(--display);font-size:1.2rem;letter-spacing:3px;color:var(--green);margin-bottom:6px">NVIDIA NIM API KEY</div>
+      <div style="font-family:var(--mono);font-size:.72rem;color:var(--text-dim);margin-bottom:16px">
+        Free key from <span style="color:var(--green)">build.nvidia.com</span> — No credit card needed
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input type="password" id="nvidiaKeyInput" placeholder="nvapi-xxxxxxxxxxxxxxxxxxxx"
+          style="flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);padding:12px 14px;font-family:var(--mono);font-size:.85rem;color:var(--green-bright);outline:none">
+        <button onclick="saveNvidiaKey()" style="background:var(--green-dim);border:1px solid var(--green);color:var(--green-bright);font-family:var(--mono);font-size:.78rem;letter-spacing:2px;padding:12px 20px;cursor:pointer;transition:all .2s" onmouseover="this.style.background='var(--green)';this.style.color='#000'" onmouseout="this.style.background='var(--green-dim)';this.style.color='var(--green-bright)'">SAVE KEY</button>
+        <button onclick="clearNvidiaKey()" style="background:transparent;border:1px solid var(--red);color:var(--red);font-family:var(--mono);font-size:.78rem;letter-spacing:2px;padding:12px 16px;cursor:pointer;transition:all .2s" onmouseover="this.style.background='var(--red)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='var(--red)'">CLEAR</button>
+      </div>
+      <div style="margin-top:12px;font-family:var(--mono);font-size:.68rem;color:var(--text-dim)" id="nvidiaKeyStatus">No key saved — enter your NVIDIA API key above</div>
+    </div>
+
+    <!-- How to get NVIDIA key -->
+    <div style="background:#0a1a0a;border:1px solid var(--green-dim);padding:20px;margin-bottom:20px">
+      <div style="font-family:var(--display);font-size:1rem;letter-spacing:3px;color:var(--green);margin-bottom:12px">HOW TO GET A FREE NVIDIA KEY</div>
+      <div style="font-family:var(--mono);font-size:.75rem;color:var(--text-dim);line-height:1.8">
+        <div>① Go to <span style="color:var(--green-bright)">build.nvidia.com</span></div>
+        <div>② Click <span style="color:var(--text)">Sign Up</span> (free, no credit card)</div>
+        <div>③ Go to your profile → <span style="color:var(--text)">API Key</span></div>
+        <div>④ Click <span style="color:var(--text)">Generate Key</span></div>
+        <div>⑤ Copy the key (starts with <span style="color:var(--amber)">nvapi-</span>)</div>
+        <div>⑥ Paste it above and click <span style="color:var(--green)">SAVE KEY</span></div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div style="background:var(--card);border:1px solid var(--border);padding:20px">
+      <div style="font-family:var(--display);font-size:1rem;letter-spacing:3px;color:var(--text-dim);margin-bottom:12px">HOW IT WORKS</div>
+      <div style="font-family:var(--mono);font-size:.73rem;color:var(--text-dim);line-height:2">
+        <div>🟢 <span style="color:var(--green-bright)">NVIDIA Key saved</span> → Uses NVIDIA NIM (free, no limits)</div>
+        <div>🔵 <span style="color:var(--blue)">No NVIDIA key</span> → Uses Claude AI (has session limits)</div>
+        <div>⚠️ <span style="color:var(--amber)">Both unavailable</span> → Manual entry mode</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== ADMIN PAGE ===== -->
+<div class="page" id="page-admin">
+<div class="container">
+  <div style="max-width:700px;margin:0 auto">
+    <div style="font-family:var(--display);font-size:2rem;letter-spacing:4px;margin-bottom:6px">👑 ADMIN PANEL</div>
+    <div style="font-family:var(--mono);font-size:.72rem;color:var(--text-dim);margin-bottom:28px">Manage users and view all records</div>
+
+    <!-- Add user -->
+    <div style="background:var(--card);border:1px solid var(--border);padding:22px;margin-bottom:20px">
+      <div style="font-family:var(--display);font-size:1.1rem;letter-spacing:3px;color:var(--green);margin-bottom:14px">ADD NEW USER</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+        <div class="field"><label>USERNAME</label><input type="text" id="newUsername" placeholder="e.g. operator1" style="font-family:var(--sans)"></div>
+        <div class="field"><label>PASSWORD</label><input type="text" id="newPassword" placeholder="Set password" style="font-family:var(--sans)"></div>
+        <div class="field"><label>ROLE</label>
+          <select id="newRole" style="width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:1rem;font-weight:600">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="addUser()" style="background:var(--green-dim);border:1px solid var(--green);color:var(--green-bright);font-family:var(--mono);font-size:.78rem;letter-spacing:2px;padding:9px 22px;cursor:pointer;transition:all .2s" onmouseover="this.style.background='var(--green)';this.style.color='#000'" onmouseout="this.style.background='var(--green-dim)';this.style.color='var(--green-bright)'">+ ADD USER</button>
+    </div>
+
+    <!-- User list -->
+    <div style="background:var(--card);border:1px solid var(--border);padding:22px;margin-bottom:20px">
+      <div style="font-family:var(--display);font-size:1.1rem;letter-spacing:3px;color:var(--text-dim);margin-bottom:14px">ALL USERS</div>
+      <table class="admin-table" id="userTable">
+        <thead><tr><th>#</th><th>USERNAME</th><th>ROLE</th><th>RECORDS</th><th>ACTION</th></tr></thead>
+        <tbody id="userTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- All records summary -->
+    <div style="background:var(--card);border:1px solid var(--border);padding:22px">
+      <div style="font-family:var(--display);font-size:1.1rem;letter-spacing:3px;color:var(--text-dim);margin-bottom:14px">ALL USERS' RECORDS SUMMARY</div>
+      <div id="adminRecordsSummary" style="font-family:var(--mono);font-size:.78rem;color:var(--text-dim)">Loading...</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  USER DEFINITIONS — EDIT HERE TO ADD/REMOVE USERS
+//  Format: { username, password, role: 'admin' or 'user' }
+// ══════════════════════════════════════════════════════════════
+const BUILTIN_USERS = [
+  { username: 'admin',     password: 'admin123',    role: 'admin' },
+  { username: 'operator1', password: 'pass1234',    role: 'user'  },
+  { username: 'operator2', password: 'pass5678',    role: 'user'  }
+];
+// ══════════════════════════════════════════════════════════════
+
+// ─── AUTH STATE ────────────────────────────────────────────────
+let currentUser = null; // { username, role }
+
+// ─── STORAGE HELPERS (per-user keys) ──────────────────────────
+function recordsKey(user) { return 'wb-payments-' + (user || currentUser?.username || 'guest'); }
+const USERS_KEY    = 'wb-extra-users';
+const SESSION_KEY  = 'wb-session';
+
+async function loadRecords(user) {
+  try {
+    const r = await window.storage.get(recordsKey(user));
+    return r ? JSON.parse(r.value) : [];
+  } catch { return []; }
+}
+
+async function saveRecords(records, user) {
+  try { await window.storage.set(recordsKey(user), JSON.stringify(records)); } catch(e) {}
+}
+
+async function loadExtraUsers() {
+  try {
+    const r = await window.storage.get(USERS_KEY);
+    return r ? JSON.parse(r.value) : [];
+  } catch { return []; }
+}
+
+async function saveExtraUsers(users) {
+  try { await window.storage.set(USERS_KEY, JSON.stringify(users)); } catch {}
+}
+
+async function getAllUsers() {
+  const extra = await loadExtraUsers();
+  return [...BUILTIN_USERS, ...extra];
+}
+
+// ─── SESSION ───────────────────────────────────────────────────
+async function restoreSession() {
+  try {
+    const r = await window.storage.get(SESSION_KEY);
+    if (r) {
+      const s = JSON.parse(r.value);
+      const all = await getAllUsers();
+      const found = all.find(u => u.username === s.username);
+      if (found) { loginSuccess(found); return; }
+    }
+  } catch {}
+  showLoginScreen();
+}
+
+function showLoginScreen() {
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
+
+function loginSuccess(user) {
+  currentUser = { username: user.username, role: user.role };
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('headerUserName').textContent = user.username;
+  document.getElementById('headerUserRole').textContent = '[' + user.role.toUpperCase() + ']';
+  if (user.role === 'admin') {
+    document.getElementById('adminTab').style.display = '';
+  }
+  // save session
+  window.storage.set(SESSION_KEY, JSON.stringify({ username: user.username })).catch(()=>{});
+  // init rest of app
+  document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+  updateSettingsUI();
+}
+
+// ─── LOGIN ─────────────────────────────────────────────────────
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl    = document.getElementById('loginError');
+  errEl.classList.remove('show');
+
+  if (!username || !password) { errEl.textContent = '⚠ Enter username and password'; errEl.classList.add('show'); return; }
+
+  const all   = await getAllUsers();
+  const found = all.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+
+  if (found) {
+    document.getElementById('loginPass').value = '';
+    loginSuccess(found);
+  } else {
+    errEl.textContent = '⚠ Invalid username or password';
+    errEl.classList.add('show');
+    document.getElementById('loginPass').value = '';
+  }
+}
+
+async function logout() {
+  if (!confirm('Log out?')) return;
+  currentUser = null;
+  try { await window.storage.delete(SESSION_KEY); } catch {}
+  document.getElementById('headerUserName').textContent = '—';
+  document.getElementById('headerUserRole').textContent = '';
+  document.getElementById('adminTab').style.display = 'none';
+  // Reset to calc page
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-calc').classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('.nav-tab').classList.add('active');
+  resetAll();
+  showLoginScreen();
+}
+
+// ─── PAGE NAV ──────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'records') loadAndRenderRecords();
+  if (name === 'settings') updateSettingsUI();
+  if (name === 'admin') loadAdminPanel();
+}
+
+// ─── TOAST ─────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── UPLOAD & AI ───────────────────────────────────────────────
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if(f) handleFile(f); });
+document.getElementById('fileInput').addEventListener('change', e => { const f = e.target.files[0]; if(f) handleFile(f); });
+
+function handleFile(file) {
+  hideError();
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('extractedPanel').classList.remove('visible');
+  ['grossField','tareField','nettField','vehicleField','dateField'].forEach(id => document.getElementById(id).classList.remove('auto-filled'));
+  const reader = new FileReader();
+  reader.onload = async e => {
+    const dataUrl = e.target.result;
+    document.getElementById('previewImg').src = dataUrl;
+    document.getElementById('previewImg').style.display = 'block';
+    document.getElementById('sheetPreview').classList.add('visible');
+    await extractWithAI(dataUrl.split(',')[1], file.type || 'image/jpeg');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function extractWithAI(base64, mimeType) {
+  const overlay = document.getElementById('scanOverlay');
+  const dots    = document.getElementById('scanDots');
+  overlay.classList.add('active'); zone.classList.add('scanning');
+  const msgs = ['Reading weight slip...','Detecting Gross Weight...','Detecting Tare Weight...','Computing Nett Weight...','Extracting details...'];
+  let mi = 0;
+  const ticker = setInterval(() => { dots.textContent = msgs[mi++ % msgs.length]; }, 900);
+
+  const prompt = `This is a weight bridge slip from India. Extract:
+1. Gross Weight 2. Tare Weight 3. Nett Weight 4. Vehicle number 5. Date 6. Commodity/crop
+Return ONLY valid JSON: {"gross":12500,"tare":4200,"nett":8300,"vehicle":"TN01AB1234","date":"2024-01-15","crop":"Rice","confidence":"high","notes":""}
+Rules: weights in KG as numbers; tonnes→multiply by 1000; missing fields=null`;
+
+  const nvidiaKey = await getNvidiaKey();
+  if (nvidiaKey) {
+    dots.textContent = '🟢 NVIDIA NIM...';
+    try {
+      const resp = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+        method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+nvidiaKey},
+        body: JSON.stringify({ model:'meta/llama-4-scout-17b-16e-instruct', max_tokens:1000,
+          messages:[{role:'user',content:[{type:'image_url',image_url:{url:`data:${mimeType};base64,${base64}`}},{type:'text',text:prompt}]}]})
+      });
+      clearInterval(ticker);
+      const data = await resp.json();
+      if (data.error) throw new Error(JSON.stringify(data.error));
+      const parsed = JSON.parse((data.choices?.[0]?.message?.content||'').replace(/```json|```/g,'').trim());
+      overlay.classList.remove('active'); zone.classList.remove('scanning');
+      showToast('✓ Extracted by NVIDIA NIM'); applyValues(parsed); return;
+    } catch(e) { dots.textContent = '🔵 Trying Claude...'; }
+  }
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000,
+        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mimeType,data:base64}},{type:'text',text:prompt}]}]})
+    });
+    clearInterval(ticker);
+    const data = await resp.json();
+    if (data.error) throw new Error(typeof data.error==='object'?JSON.stringify(data.error):data.error.message);
+    const parsed = JSON.parse(data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim());
+    overlay.classList.remove('active'); zone.classList.remove('scanning');
+    showToast('✓ Extracted by Claude AI'); applyValues(parsed);
+  } catch(err) {
+    clearInterval(ticker); overlay.classList.remove('active'); zone.classList.remove('scanning');
+    let msg = err.message||'', friendly='';
+    try { const p=JSON.parse(msg); if(p.type==='exceeded_limit'||(p.windows?.['5h'])) { const rt=p.resetsAt||p.windows?.['5h']?.resets_at; friendly='⏳ Claude AI limit reached'+(rt?'. Resets at '+new Date(rt*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'. Add NVIDIA key in ⚙ Settings.'; }} catch(_){}
+    showError(friendly||'⚠ Could not read sheet: '+msg+'. Enter values manually.', !friendly);
+    showManualHint();
+  }
+}
+
+function applyValues(d) {
+  const gross=d.gross??null, tare=d.tare??null, nett=d.nett??(gross!==null&&tare!==null?gross-tare:null);
+  document.getElementById('ext-gross').textContent = gross!==null?parseFloat(gross).toFixed(2):'—';
+  document.getElementById('ext-tare').textContent  = tare!==null ?parseFloat(tare).toFixed(2) :'—';
+  document.getElementById('ext-nett').textContent  = nett!==null ?parseFloat(nett).toFixed(2) :'—';
+  document.getElementById('extractedPanel').classList.add('visible');
+  if(gross!==null){document.getElementById('grossWeight').value=parseFloat(gross).toFixed(2);document.getElementById('grossField').classList.add('auto-filled')}
+  if(tare!==null) {document.getElementById('tareWeight').value =parseFloat(tare).toFixed(2); document.getElementById('tareField').classList.add('auto-filled')}
+  if(nett!==null) {document.getElementById('nettWeight').value =parseFloat(nett).toFixed(2); document.getElementById('nettField').classList.add('auto-filled')}
+  if(d.vehicle){document.getElementById('vehicleNo').value=d.vehicle;document.getElementById('vehicleField').classList.add('auto-filled')}
+  if(d.crop)   {document.getElementById('cropType').value=d.crop}
+  if(d.date)   {try{const dt=new Date(d.date);if(!isNaN(dt)){document.getElementById('entryDate').value=dt.toISOString().split('T')[0];document.getElementById('dateField').classList.add('auto-filled')}}catch{}}
+}
+
+function scrollToFarmer() { document.getElementById('farmerSection').scrollIntoView({behavior:'smooth'}); }
+
+function showManualHint() {
+  document.getElementById('weightSection').scrollIntoView({behavior:'smooth'});
+  ['grossField','tareField','nettField'].forEach(id => {
+    var el = document.getElementById(id);
+    el.style.borderColor = 'var(--amber)';
+    setTimeout(function() { el.style.borderColor = ''; }, 4000);
+  });
+}
+
+function autoCalcNett() {
+  const g=parseFloat(document.getElementById('grossWeight').value)||0;
+  const t=parseFloat(document.getElementById('tareWeight').value)||0;
+  if(g>0) document.getElementById('nettWeight').value=(g-t).toFixed(2);
+}
+
+// ─── CALCULATE & SAVE ──────────────────────────────────────────
+let currentRecord = null;
+
+function calculate() {
+  if (!currentUser) { alert('Please log in first.'); return; }
+  const gross=parseFloat(document.getElementById('grossWeight').value)||0;
+  const tare =parseFloat(document.getElementById('tareWeight').value)||0;
+  let   nett =parseFloat(document.getElementById('nettWeight').value)||0;
+  const div  =parseFloat(document.getElementById('bagDivisor').value)||75;
+  const rate =parseFloat(document.getElementById('ratePerBag').value)||0;
+  if(!nett&&gross) nett=gross-tare;
+  if(nett<=0){alert('Enter valid weight values.');return}
+  if(rate<=0){alert('Enter rate per bag.');return}
+
+  const bags=nett/div, total=bags*rate;
+  const date=document.getElementById('entryDate').value||new Date().toISOString().split('T')[0];
+
+  currentRecord = {
+    id:Date.now(), date,
+    farmerName:document.getElementById('farmerName').value||'—',
+    farmerId:  document.getElementById('farmerId').value||'—',
+    crop:      document.getElementById('cropType').value||'—',
+    vehicle:   document.getElementById('vehicleNo').value||'—',
+    gross,tare,nett,div,bags,rate,total,
+    savedBy:   currentUser.username,
+    savedAt:   new Date().toISOString()
+  };
+
+  document.getElementById('r-nett').textContent       =nett.toFixed(2)+' KG';
+  document.getElementById('r-bags-formula').textContent=`Nett ÷ ${div}`;
+  document.getElementById('r-bags').textContent        =bags.toFixed(4)+' bags';
+  document.getElementById('r-pay-formula').textContent =`${bags.toFixed(4)} × ₹${rate}`;
+  document.getElementById('r-total').textContent       ='₹'+total.toFixed(2);
+  document.getElementById('rec-date').textContent    =date;
+  document.getElementById('rec-name').textContent    =currentRecord.farmerName;
+  document.getElementById('rec-id').textContent      =currentRecord.farmerId;
+  document.getElementById('rec-crop').textContent    =currentRecord.crop;
+  document.getElementById('rec-vehicle').textContent =currentRecord.vehicle;
+  document.getElementById('rec-gross').textContent   =gross.toFixed(2)+' KG';
+  document.getElementById('rec-tare').textContent    =tare.toFixed(2)+' KG';
+  document.getElementById('rec-nett').textContent    =nett.toFixed(2)+' KG';
+  document.getElementById('rec-div').textContent     =div;
+  document.getElementById('rec-bags').textContent    =bags.toFixed(4);
+  document.getElementById('rec-rate').textContent    ='₹'+rate.toFixed(2);
+  document.getElementById('rec-total').textContent   ='₹'+total.toFixed(2);
+  document.getElementById('timestamp').textContent   ='Calculated: '+new Date().toLocaleString();
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+
+async function saveRecord() {
+  if(!currentRecord){alert('Calculate first.');return}
+  const records = await loadRecords(currentUser.username);
+  if(records.find(r=>r.id===currentRecord.id)){showToast('⚠ Already saved!');return}
+  records.unshift(currentRecord);
+  await saveRecords(records, currentUser.username);
+  showToast('✓ Record saved!');
+  document.getElementById('timestamp').textContent='Saved: '+new Date().toLocaleString();
+}
+
+function newEntry()  { currentRecord=null; resetFields(); window.scrollTo({top:0,behavior:'smooth'}); }
+function resetAll()  { currentRecord=null; resetFields(); }
+
+function resetFields() {
+  ['grossWeight','tareWeight','nettWeight','farmerName','farmerId','cropType','vehicleNo','ratePerBag'].forEach(id=>document.getElementById(id).value='');
+  ['grossField','tareField','nettField','vehicleField','dateField'].forEach(id=>document.getElementById(id).classList.remove('auto-filled'));
+  document.getElementById('bagDivisor').value=75;
+  document.getElementById('entryDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('sheetPreview').classList.remove('visible');
+  document.getElementById('extractedPanel').classList.remove('visible');
+  document.getElementById('fileInput').value='';
+  hideError();
+}
+
+// ─── RECORDS PAGE ──────────────────────────────────────────────
+let _allRecords=[];
+
+async function loadAndRenderRecords() {
+  _allRecords = await loadRecords(currentUser?.username);
+  updateStats(_allRecords); renderRecords();
+}
+
+function updateStats(records) {
+  document.getElementById('stat-count').textContent  = records.length;
+  document.getElementById('stat-weight').textContent = records.reduce((s,r)=>s+(r.nett||0),0).toFixed(0)+' KG';
+  document.getElementById('stat-bags').textContent   = records.reduce((s,r)=>s+(r.bags||0),0).toFixed(2);
+  document.getElementById('stat-total').textContent  = '₹'+records.reduce((s,r)=>s+(r.total||0),0).toFixed(2);
+}
+
+function renderRecords() {
+  const search=(document.getElementById('searchInput').value||'').toLowerCase();
+  const filter=document.getElementById('filterDate').value;
+  const now=new Date();now.setHours(0,0,0,0);
+  let filtered=_allRecords.filter(r=>{
+    const ms=!search||(r.farmerName||'').toLowerCase().includes(search)||(r.crop||'').toLowerCase().includes(search)||(r.vehicle||'').toLowerCase().includes(search)||(r.farmerId||'').toLowerCase().includes(search);
+    let md=true;
+    if(filter&&r.date){const rd=new Date(r.date);rd.setHours(0,0,0,0);if(filter==='today')md=rd.getTime()===now.getTime();else if(filter==='week'){const w=new Date(now);w.setDate(now.getDate()-7);md=rd>=w}else if(filter==='month'){const m=new Date(now);m.setDate(now.getDate()-30);md=rd>=m}}
+    return ms&&md;
+  });
+  const container=document.getElementById('recordsContainer');
+  if(!filtered.length){container.innerHTML=`<div class="empty-state"><span class="icon">📭</span><p>NO RECORDS FOUND</p></div>`;return}
+  const grand=filtered.reduce((s,r)=>s+(r.total||0),0);
+  container.innerHTML=`<table class="records-table">
+    <thead><tr><th>#</th><th>FARMER</th><th>DATE</th><th>CROP</th><th>VEHICLE</th><th>GROSS</th><th>TARE</th><th>NETT(KG)</th><th>BAGS</th><th>RATE</th><th>TOTAL</th><th></th></tr></thead>
+    <tbody>${filtered.map((r,i)=>`<tr>
+      <td style="color:var(--text-dim);font-size:.62rem">${filtered.length-i}</td>
+      <td class="name">${r.farmerName}<br><span style="font-size:.62rem;color:var(--text-dim)">${r.farmerId}</span></td>
+      <td><span class="date-badge">${r.date}</span></td>
+      <td><span class="crop-badge">${r.crop}</span></td>
+      <td>${r.vehicle}</td>
+      <td>${parseFloat(r.gross||0).toFixed(0)}</td>
+      <td>${parseFloat(r.tare||0).toFixed(0)}</td>
+      <td style="color:var(--green-bright);font-weight:600">${parseFloat(r.nett||0).toFixed(0)}</td>
+      <td>${parseFloat(r.bags||0).toFixed(3)}</td>
+      <td>₹${parseFloat(r.rate||0).toFixed(0)}</td>
+      <td class="amount">₹${parseFloat(r.total||0).toFixed(2)}</td>
+      <td><button class="del-btn" onclick="deleteRecord(${r.id})">✕</button></td>
+    </tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="10" style="color:var(--green);padding:12px;font-family:var(--mono)">GRAND TOTAL (${filtered.length} records)</td><td class="amount" style="padding:12px">₹${grand.toFixed(2)}</td><td></td></tr></tfoot>
+  </table>`;
+}
+
+async function deleteRecord(id) {
+  if(!confirm('Delete this record?'))return;
+  let records=await loadRecords(currentUser.username);
+  records=records.filter(r=>r.id!==id);
+  await saveRecords(records,currentUser.username);
+  _allRecords=records; updateStats(records); renderRecords();
+  showToast('✓ Record deleted.');
+}
+
+async function exportCSV() {
+  const records=await loadRecords(currentUser?.username);
+  if(!records.length){alert('No records to export.');return}
+  const header=['#','Date','Farmer','FarmerID','Crop','Vehicle','Gross','Tare','Nett','Div','Bags','Rate','Total','By','SavedAt'];
+  const rows=records.map((r,i)=>[records.length-i,r.date,r.farmerName,r.farmerId,r.crop,r.vehicle,r.gross,r.tare,r.nett,r.div,parseFloat(r.bags).toFixed(4),r.rate,r.total,r.savedBy||'',r.savedAt||'']);
+  const csv=[header,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`wb_${currentUser?.username}_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+// ─── ADMIN ─────────────────────────────────────────────────────
+async function loadAdminPanel() {
+  const all = await getAllUsers();
+  const body = document.getElementById('userTableBody');
+  body.innerHTML = '';
+  for (let i=0; i<all.length; i++) {
+    const u = all[i];
+    const recs = await loadRecords(u.username);
+    const isBuiltin = BUILTIN_USERS.find(b=>b.username===u.username);
+    body.innerHTML += `<tr>
+      <td style="color:var(--text-dim)">${i+1}</td>
+      <td style="color:var(--text);font-weight:600">${u.username}</td>
+      <td><span class="role-badge ${u.role==='admin'?'role-admin':'role-user'}">${u.role.toUpperCase()}</span></td>
+      <td style="color:var(--green-bright)">${recs.length} records</td>
+      <td>${isBuiltin?'<span style="font-family:var(--mono);font-size:.62rem;color:var(--text-dim)">built-in</span>':`<button class="del-btn" onclick="removeUser('${u.username}')">✕ REMOVE</button>`}</td>
+    </tr>`;
+  }
+
+  // Summary
+  const sumEl = document.getElementById('adminRecordsSummary');
+  let html = '<table class="admin-table"><thead><tr><th>USER</th><th>RECORDS</th><th>TOTAL PAID</th></tr></thead><tbody>';
+  for (const u of all) {
+    const recs = await loadRecords(u.username);
+    const total = recs.reduce((s,r)=>s+(r.total||0),0);
+    html += `<tr><td style="color:var(--text)">${u.username}</td><td style="color:var(--green-bright)">${recs.length}</td><td class="amount">₹${total.toFixed(2)}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  sumEl.innerHTML = html;
+}
+
+async function addUser() {
+  const un = document.getElementById('newUsername').value.trim();
+  const pw = document.getElementById('newPassword').value.trim();
+  const rl = document.getElementById('newRole').value;
+  if(!un||!pw){alert('Enter username and password.');return}
+  const all = await getAllUsers();
+  if(all.find(u=>u.username.toLowerCase()===un.toLowerCase())){alert('Username already exists.');return}
+  const extra = await loadExtraUsers();
+  extra.push({username:un, password:pw, role:rl});
+  await saveExtraUsers(extra);
+  document.getElementById('newUsername').value='';
+  document.getElementById('newPassword').value='';
+  showToast('✓ User added: '+un);
+  loadAdminPanel();
+}
+
+async function removeUser(username) {
+  if(!confirm(`Remove user "${username}"? Their records will remain.`))return;
+  let extra = await loadExtraUsers();
+  extra = extra.filter(u=>u.username!==username);
+  await saveExtraUsers(extra);
+  showToast('User removed: '+username);
+  loadAdminPanel();
+}
+
+// ─── NVIDIA KEY ────────────────────────────────────────────────
+const NVIDIA_KEY = 'wb-nvidia-key';
+
+async function getNvidiaKey() {
+  try { const r=await window.storage.get(NVIDIA_KEY); return r?r.value:null; } catch{return null}
+}
+
+async function saveNvidiaKey() {
+  const val=document.getElementById('nvidiaKeyInput').value.trim();
+  if(!val||!val.startsWith('nvapi-')){alert('Enter a valid NVIDIA key (starts with nvapi-).');return}
+  await window.storage.set(NVIDIA_KEY,val);
+  updateSettingsUI(); showToast('✓ NVIDIA key saved!');
+}
+
+async function clearNvidiaKey() {
+  await window.storage.delete(NVIDIA_KEY);
+  document.getElementById('nvidiaKeyInput').value='';
+  updateSettingsUI(); showToast('NVIDIA key cleared.');
+}
+
+async function updateSettingsUI() {
+  const key=await getNvidiaKey();
+  const el=document.getElementById('nvidiaKeyStatus');
+  const badge=document.getElementById('aiBadge');
+  if(!el)return;
+  if(key){
+    el.textContent='✓ Key saved: '+key.slice(0,10)+'••••••••'+key.slice(-4);
+    el.style.color='var(--green)';
+    document.getElementById('nvidiaKeyInput').value=key;
+    if(badge) badge.textContent='✦ NVIDIA NIM — FREE OCR ACTIVE';
+  } else {
+    el.textContent='No key saved — enter your NVIDIA API key above';
+    el.style.color='var(--text-dim)';
+    if(badge) badge.textContent='✦ NVIDIA NIM + CLAUDE AI — AUTO EXTRACT';
+  }
+}
+
+// ─── UTILS ─────────────────────────────────────────────────────
+function showError(m,warn){const b=document.getElementById('errorBox');b.textContent=m;b.classList.add('visible');warn?b.classList.add('warning'):b.classList.remove('warning')}
+function hideError(){document.getElementById('errorBox').classList.remove('visible')}
+
+// ─── BOOT ──────────────────────────────────────────────────────
+restoreSession();
+</script>
+</body>
+</html>
